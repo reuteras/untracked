@@ -53,6 +53,26 @@ export default [
     },
   },
   {
+    files: ["ios/Untracked.js"],
+    languageOptions: {
+      globals: {
+        Alert: "readonly",
+        Pasteboard: "readonly",
+        Safari: "readonly",
+        Script: "readonly",
+        WebView: "readonly",
+        args: "readonly",
+        config: "readonly",
+      },
+    },
+  },
+  {
+    files: ["scripts/sync-scriptable.mjs"],
+    languageOptions: {
+      globals: { process: "readonly" },
+    },
+  },
+  {
     files: ["**/test/**/*.mjs"],
     languageOptions: {
       globals: { performance: "readonly" },
