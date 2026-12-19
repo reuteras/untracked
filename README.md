@@ -59,53 +59,24 @@ options**).
 That's it — no build step, no dependencies. To pick up code changes,
 click the refresh icon on the extension's card in `vivaldi://extensions`.
 
-## iPhone equivalent (Shortcuts app)
+## iPhone and iPad (Scriptable)
 
-iOS Safari doesn't support extensions that rewrite a URL before the page
-loads, so there's no direct port of Untracked. You can get close with a
-Shortcut invoked from the Share Sheet — but note the important caveat:
-**the cleanup happens after you've already opened the page**, since
-Shortcuts can only act on a URL you hand it, not intercept navigation
-before it happens. In most cases this means the tracking parameters do
-reach the destination server; the shortcut just gives you a clean link
-to re-share or save afterward.
+[Scriptable](https://scriptable.app/) cleans a link you share from Safari
+or another app. If you share a page you've already opened, the destination
+may already have received the tracking parameters.
 
-1. Open the **Shortcuts** app and create a new shortcut.
-2. Add **Receive Apps and URLs from Share Sheet**. Under "If there's no
-   input", set it to **Stop and Respond** with something like "No URL".
-3. Add a **Replace Text** action with **Regular Expression** enabled:
-   - Find: `([?&])utm_[^=]*=[^&]*`
-   - Replace: `$1`
-   - Input: **Shortcut Input**
-4. Add another **Replace Text** action (regex enabled), taking the
-   previous step's **Updated Text** as input:
-   - Find: `([?&])(fbclid|gclid|gclsrc|msclkid|twclid|mc_cid|mc_eid|_ga|_gl|igshid|li_fat_id|ttclid|_bhlid)=[^&]*`
-   - Replace: `$1`
-5. Add another **Replace Text** action (regex enabled), taking the
-   previous step's **Updated Text** as input:
-   - Find: `[?&]+$`
-   - Replace: *(leave empty — on iOS 27+ where the field defaults to
-     "World", type a single space instead; the Open URL action trims
-     trailing whitespace)*
-6. Add another **Replace Text** action (regex enabled), again on the
-   previous **Updated Text**, to collapse a leftover `?&` into `?`:
-   - Find: `\?&`
-   - Replace: `?`
-7. Add an **Open URL** action with the cleaned result — for example
-   `readwise://reader/add?url=[Replace Text Result]` to send it straight
-   to Readwise Reader, or just use the **Updated Text** value directly to
-   reopen the cleaned link in Safari.
-8. In the shortcut's settings (the ⓘ icon), enable **Show in Share
-   Sheet** so it's offered whenever you share a URL from Safari or
-   another app.
+1. Install Scriptable, create a script named **Untracked**, and paste in
+   [the contents of Untracked.js](./ios/Untracked.js).
+2. In the script's settings, enable **Show in Share Sheet** and allow
+   **URLs**. Enable **Plain Text** too if an app shares links as text.
+3. Share a single web link and choose **Scriptable → Untracked**. Choose
+   **Copy Link**, **Open in Safari**, or **Send to Readwise Reader**
+   (requires the Reader app).
 
-Since the cleanup runs after the page has already been visited, treat
-this as a way to produce a clean link for sharing or saving — not a
-substitute for the extension's before-load stripping.
-
-Below is a screenshot of my shortcut:
-
-![Example shortcut](./images/iPhone.png)
+For an existing Shortcut or automation, use Scriptable's **Run Script**
+action, select **Untracked**, and pass the URL as the script parameter.
+The action returns the cleaned URL for use by the calling workflow.
+For the Share Sheet workflow, Scriptable runs the script directly.
 
 ## Adding custom tracking parameters
 
@@ -122,6 +93,12 @@ const TRACKED_PARAMS = new Set([
 Any parameter starting with `utm_` is stripped automatically, even if
 it's not explicitly listed, so you don't need to add every `utm_*`
 variant by hand.
+
+After editing `strip.mjs`, refresh the checked-in iOS script with:
+
+```bash
+node scripts/sync-scriptable.mjs
+```
 
 ## Running the tests
 

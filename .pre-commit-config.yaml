@@ -25,7 +25,7 @@ repos:
         files: '(^|/)(package(-lock)?\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|deno\.(json|jsonc|lock)|node_modules/)'
 
       - id: js-syntax
-        name: node --check (background.js + all .mjs files)
+        name: node --check (extension, Scriptable, and .mjs files)
         entry: scripts/check-js-syntax.sh
         language: system
         pass_filenames: false
