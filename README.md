@@ -1,5 +1,9 @@
 # Untracked
 
+<p align="center">
+  <img src="images/logo.svg" alt="Untracked" width="440">
+</p>
+
 A minimal Vivaldi/Chromium extension that silently strips tracking query
 parameters (UTM, `fbclid`, `gclid`, etc.) from URLs before a page loads.
 No UI, no configuration, no telemetry — it just works.
