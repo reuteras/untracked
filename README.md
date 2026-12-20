@@ -94,6 +94,27 @@ the action's output. To use Untracked's built-in menu to copy the link,
 open it in Safari, or send it to Reader, choose **Scriptable → Untracked**
 directly from the Share Sheet.
 
+### Redirect links
+
+Some links, such as Substack's newsletter links
+(`https://substack.com/redirect/…`), point to a redirector, not to the
+page itself. The tracking parameters are added only when the redirector
+answers, for example `…?utm_source=substack&utm_medium=email`. Cleaning
+the shared link would find nothing to strip.
+
+For known redirectors, Untracked asks the redirector where the link
+leads. It sends a `HEAD` request, reads the redirect target without
+following it, and cleans that target. If the target is another known
+redirector, Untracked repeats this, up to five times. The destination
+site is never contacted, so it does not see the tracked URL. The
+redirector does register the click, as it would if you opened the link.
+If the redirector can't be reached, the link is returned as shared.
+
+Links that are not on the list never cause a network request. To add a
+redirector, add a `{ host, path }` entry to `REDIRECTORS` at the top of
+`ios/Untracked.js`. `host` also matches subdomains, and `path` is a
+prefix of the link's path.
+
 ## Adding custom tracking parameters
 
 Open `strip.mjs` and add the parameter name to the `TRACKED_PARAMS` list:
