@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 200" role="img" aria-label="Untracked">
+  <style>
+    .word { fill: #1E2028; }
+    .tag { fill: #57606A; }
+    @media (prefers-color-scheme: dark) {
+      .word { fill: #F0F3F6; }
+      .tag { fill: #9198A1; }
+    }
+  </style>
+  <g transform="translate(8 8) scale(0.71875)">
+    <circle cx="128" cy="128" r="124" fill="#1E2028"/>
+    <g fill="none" stroke="#6EBEFF" stroke-width="16">
+      <circle cx="100" cy="128" r="52"/>
+      <circle cx="156" cy="128" r="52"/>
+    </g>
+    <line x1="58" y1="198" x2="198" y2="58" stroke="#1E2028" stroke-width="40" stroke-linecap="round"/>
+    <line x1="58" y1="198" x2="198" y2="58" stroke="#DC3C3C" stroke-width="22" stroke-linecap="round"/>
+  </g>
+  <text class="word" x="216" y="118" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="84" font-weight="700" letter-spacing="-2">Untracked</text>
+  <text class="tag" x="219" y="160" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="500">Strip tracking parameters from URLs</text>
+</svg>
