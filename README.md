@@ -84,6 +84,9 @@ may already have received the tracking parameters.
 4. Leave **Allow Long Running** and **Show When Run** off, and turn on
    **Open When Run**.
 
+<img src="./ios/untracked-shortcut.png" width="360"
+     alt="Untracked shortcut passing a shared URL to Scriptable">
+
 Share a single HTTP or HTTPS link and choose the **Untracked** shortcut.
 **Run Script** is the shortcut's only action. Untracked cleans the link.
 When Scriptable runs it in Shortcuts, the cleaned URL is available as
