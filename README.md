@@ -73,10 +73,23 @@ may already have received the tracking parameters.
    **Copy Link**, **Open in Safari**, or **Send to Readwise Reader**
    (requires the Reader app).
 
-For an existing Shortcut or automation, use Scriptable's **Run Script**
-action, select **Untracked**, and pass the URL as the script parameter.
-The action returns the cleaned URL for use by the calling workflow.
-For the Share Sheet workflow, Scriptable runs the script directly.
+### Run from an iOS Shortcut
+
+1. Set the shortcut to receive **URLs** from the **Share Sheet**. If there
+   is no input, use **Stop and Respond** with the message **No URL**.
+2. Add Scriptable's **Run Script** action and select the saved
+   **Untracked** script.
+3. Set **Input Type** to **URLs**. Tap **Add New Item** and select
+   **Shortcut Input**.
+4. Leave **Allow Long Running** and **Show When Run** off, and turn on
+   **Open When Run**.
+
+Share a single HTTP or HTTPS link and choose the **Untracked** shortcut.
+**Run Script** is the shortcut's only action. Untracked cleans the link.
+When Scriptable runs it in Shortcuts, the cleaned URL is available as
+the action's output. To use Untracked's built-in menu to copy the link,
+open it in Safari, or send it to Reader, choose **Scriptable → Untracked**
+directly from the Share Sheet.
 
 ## Adding custom tracking parameters
 
