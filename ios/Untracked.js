@@ -1,5 +1,62 @@
 // Untracked for Scriptable. Install and run as described in README.md.
 
+// Links that only redirect, and whose destination may carry tracking
+// parameters. Untracked asks the redirector where it points, one hop at a
+// time, and cleans that target. It never requests the target itself, so
+// the destination does not receive the tracked URL. Add a { host, path }
+// entry to resolve another redirector; host also matches its subdomains.
+const REDIRECTORS = [
+  // Substack newsletter links: https://substack.com/redirect/<id>?j=...
+  { host: "substack.com", path: "/redirect/" },
+];
+const MAX_REDIRECTS = 5;
+
+// Scriptable's JavaScript context lacks the browser URL API. Run fn in a
+// blank WebView instead, with its arguments passed as data.
+function inWebView(webView, fn, ...values) {
+  const params = values.map((value) => JSON.stringify(value)).join(", ");
+  return webView.evaluateJavaScript(`(${fn.toString()})(${params})`);
+}
+
+function isRedirector(rawURL, redirectors) {
+  let url;
+  try {
+    url = new URL(rawURL);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+  const host = url.hostname.toLowerCase();
+  return redirectors.some((entry) =>
+    (host === entry.host || host.endsWith(`.${entry.host}`)) &&
+    url.pathname.startsWith(entry.path)
+  );
+}
+
+// Returns where a redirector link points, or the link itself if it is not
+// a known redirector or the redirector cannot be reached.
+async function resolveRedirects(webView, link) {
+  let current = link;
+  for (let hop = 0; hop < MAX_REDIRECTS; hop++) {
+    if (!await inWebView(webView, isRedirector, current, REDIRECTORS)) break;
+    const request = new Request(current);
+    request.method = "HEAD";
+    let next = null;
+    request.onRedirect = (redirect) => {
+      next = redirect.url;
+      return null; // Read the target without loading it.
+    };
+    try {
+      await request.load();
+    } catch {
+      break;
+    }
+    if (typeof next !== "string") break;
+    current = next;
+  }
+  return current;
+}
+
 async function run() {
   const input = args.shortcutParameter ??
     (args.urls.length ? args.urls : args.plainTexts);
@@ -7,12 +64,9 @@ async function run() {
 
   let cleaned = null;
   if (links.length === 1 && typeof links[0] === "string") {
-    // Scriptable's JavaScript context lacks the browser URL API. Run the
-    // shared cleaner in a blank WebView, with the input passed as data.
     const webView = new WebView();
-    cleaned = await webView.evaluateJavaScript(
-      `(${cleanSharedURL.toString()})(${JSON.stringify(links[0].trim())})`,
-    );
+    const target = await resolveRedirects(webView, links[0].trim());
+    cleaned = await inWebView(webView, cleanSharedURL, target);
   }
 
   if (!cleaned) {

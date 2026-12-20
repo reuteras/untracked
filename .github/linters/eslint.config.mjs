@@ -58,6 +58,7 @@ export default [
       globals: {
         Alert: "readonly",
         Pasteboard: "readonly",
+        Request: "readonly",
         Safari: "readonly",
         Script: "readonly",
         WebView: "readonly",
