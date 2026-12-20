@@ -96,24 +96,33 @@ directly from the Share Sheet.
 
 ### Redirect links
 
-Some links, such as Substack's newsletter links
-(`https://substack.com/redirect/…`), point to a redirector, not to the
-page itself. The tracking parameters are added only when the redirector
-answers, for example `…?utm_source=substack&utm_medium=email`. Cleaning
-the shared link would find nothing to strip.
+Some shared links point to a redirector, not to the page itself. The
+tracking parameters are added only when the redirector answers. For
+example, Substack's newsletter links (`https://substack.com/redirect/…`)
+answer with `…?utm_source=substack&utm_medium=email`. Cleaning the shared
+link would find nothing to strip. Untracked therefore finds where these
+links lead and cleans that target:
 
-For known redirectors, Untracked asks the redirector where the link
-leads. It sends a `HEAD` request, reads the redirect target without
-following it, and cleans that target. If the target is another known
-redirector, Untracked repeats this, up to five times. The destination
-site is never contacted, so it does not see the tracked URL. The
-redirector does register the click, as it would if you opened the link.
-If the redirector can't be reached, the link is returned as shared.
+| Links | How Untracked finds the target |
+| ----- | ------------------------------ |
+| Substack `substack.com/redirect/…` | Reads the redirect from a `HEAD` request |
+| X (Twitter) `t.co/…` | Reads the redirect from a `HEAD` request |
+| Medium app shares `link.medium.com/…` | Reads the redirect from a `HEAD` request |
+| Medium `medium.com/r/?url=…` | Reads the target from the link, no request |
+| Medium `medium.com/m/global-identity…?redirectUrl=…` | Reads the target from the link, no request |
+| LinkedIn `linkedin.com/redir/redirect?url=…` | Reads the target from the link, no request |
+| LinkedIn `linkedin.com/safety/go?url=…` | Reads the target from the link, no request |
+| LinkedIn `lnkd.in/…` | Loads LinkedIn's "leaving LinkedIn" page and reads its link |
 
-Links that are not on the list never cause a network request. To add a
-redirector, add a `{ host, path }` entry to `REDIRECTORS` at the top of
-`ios/Untracked.js`. `host` also matches subdomains, and `path` is a
-prefix of the link's path.
+Untracked never follows a redirect to its target, so the destination site
+does not see the tracked URL. The redirector itself does register the
+click, as it would if you opened the link. If the target is another
+redirector, Untracked repeats this, up to five times. If a redirector
+can't be reached, the link is returned as shared. Links that are not
+redirectors never cause a network request.
+
+To add a redirector, add an entry to `REDIRECTORS` at the top of
+`ios/Untracked.js`. The comment above the list explains its fields.
 
 ## Adding custom tracking parameters
 

@@ -1,15 +1,41 @@
 // Untracked for Scriptable. Install and run as described in README.md.
 
 // Links that only redirect, and whose destination may carry tracking
-// parameters. Untracked asks the redirector where it points, one hop at a
-// time, and cleans that target. It never requests the target itself, so
-// the destination does not receive the tracked URL. Add a { host, path }
-// entry to resolve another redirector; host also matches its subdomains.
+// parameters. Untracked finds where each one points, one hop at a time,
+// and cleans that target. It never requests the target itself, so the
+// destination does not receive the tracked URL.
+//
+// host also matches its subdomains, and path is a prefix of the link's
+// path. The first matching entry decides how the target is found:
+// - param: the target is in this query parameter. No request is made.
+// - link: the redirector answers with a page. Untracked loads it and
+//   takes the target from the first element matching this selector.
+// - neither: Untracked sends a HEAD request and reads the redirect
+//   target without following it.
 const REDIRECTORS = [
   // Substack newsletter links: https://substack.com/redirect/<id>?j=...
   { host: "substack.com", path: "/redirect/" },
+  // X (Twitter) short links: https://t.co/<id>
+  { host: "t.co", path: "/" },
+  // Medium app shares: https://link.medium.com/<id>
+  { host: "link.medium.com", path: "/" },
+  // Medium outbound links in articles: https://medium.com/r/?url=...
+  { host: "medium.com", path: "/r/", param: "url" },
+  // Medium publications on their own domains: ...?redirectUrl=...
+  { host: "medium.com", path: "/m/global-identity", param: "redirectUrl" },
+  // LinkedIn outbound links: https://www.linkedin.com/redir/redirect?url=...
+  { host: "linkedin.com", path: "/redir/redirect", param: "url" },
+  { host: "linkedin.com", path: "/safety/go", param: "url" },
+  // LinkedIn short links answer with a "leaving LinkedIn" page.
+  {
+    host: "lnkd.in",
+    path: "/",
+    link: 'a[data-tracking-control-name="external_url_click"]',
+  },
 ];
 const MAX_REDIRECTS = 5;
+// t.co answers browsers with a page instead of a redirect.
+const USER_AGENT = "Untracked";
 
 // Scriptable's JavaScript context lacks the browser URL API. Run fn in a
 // blank WebView instead, with its arguments passed as data.
@@ -18,40 +44,74 @@ function inWebView(webView, fn, ...values) {
   return webView.evaluateJavaScript(`(${fn.toString()})(${params})`);
 }
 
-function isRedirector(rawURL, redirectors) {
+// Runs in the WebView. Returns { next } when the target is in the link,
+// { entry } when the redirector must be asked, or null.
+function redirectStep(rawURL, redirectors) {
   let url;
   try {
     url = new URL(rawURL);
   } catch {
-    return false;
+    return null;
   }
-  if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
   const host = url.hostname.toLowerCase();
-  return redirectors.some((entry) =>
-    (host === entry.host || host.endsWith(`.${entry.host}`)) &&
-    url.pathname.startsWith(entry.path)
+  const entry = redirectors.find((candidate) =>
+    (host === candidate.host || host.endsWith(`.${candidate.host}`)) &&
+    url.pathname.startsWith(candidate.path)
   );
+  if (!entry) return null;
+  if (!entry.param) return { entry };
+  const next = url.searchParams.get(entry.param);
+  return next ? { next } : null;
+}
+
+// Runs in the WebView. Returns the absolute URL that the first element
+// matching selector links to, or null.
+function linkFromPage(html, pageURL, selector) {
+  const element = new DOMParser()
+    .parseFromString(html, "text/html")
+    .querySelector(selector);
+  const href = element?.getAttribute("href");
+  if (!href) return null;
+  try {
+    return new URL(href, pageURL).href;
+  } catch {
+    return null;
+  }
+}
+
+// Asks a redirector where it points. Returns null if it cannot be reached
+// or does not say.
+async function askRedirector(webView, link, entry) {
+  const request = new Request(link);
+  request.method = entry.link ? "GET" : "HEAD";
+  request.headers = { "User-Agent": USER_AGENT };
+  let next = null;
+  request.onRedirect = (redirect) => {
+    next = redirect.url;
+    return null; // Read the target without loading it.
+  };
+  try {
+    const body = entry.link ? await request.loadString() : await request.load();
+    if (next === null && entry.link) {
+      next = await inWebView(webView, linkFromPage, body, link, entry.link);
+    }
+  } catch {
+    return null;
+  }
+  return typeof next === "string" ? next : null;
 }
 
 // Returns where a redirector link points, or the link itself if it is not
-// a known redirector or the redirector cannot be reached.
+// a known redirector or the redirector cannot be reached. Every target is
+// checked by cleanSharedURL afterwards, so only HTTP and HTTPS get through.
 async function resolveRedirects(webView, link) {
   let current = link;
   for (let hop = 0; hop < MAX_REDIRECTS; hop++) {
-    if (!await inWebView(webView, isRedirector, current, REDIRECTORS)) break;
-    const request = new Request(current);
-    request.method = "HEAD";
-    let next = null;
-    request.onRedirect = (redirect) => {
-      next = redirect.url;
-      return null; // Read the target without loading it.
-    };
-    try {
-      await request.load();
-    } catch {
-      break;
-    }
-    if (typeof next !== "string") break;
+    const step = await inWebView(webView, redirectStep, current, REDIRECTORS);
+    const next = step?.next ?? (step?.entry &&
+      await askRedirector(webView, current, step.entry));
+    if (!next) break;
     current = next;
   }
   return current;

@@ -57,6 +57,7 @@ export default [
     languageOptions: {
       globals: {
         Alert: "readonly",
+        DOMParser: "readonly",
         Pasteboard: "readonly",
         Request: "readonly",
         Safari: "readonly",
