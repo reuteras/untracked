@@ -55,13 +55,16 @@ options**).
 
 ## Install in Vivaldi
 
-1. Clone or download this repository.
+1. Download `untracked-<version>.zip` from the
+   [latest release](https://github.com/reuteras/untracked/releases/latest)
+   and unzip it somewhere permanent, or clone this repository.
 2. Open `vivaldi://extensions` in Vivaldi.
 3. Enable **Developer mode** (top right).
-4. Click **Load unpacked** and select the repository folder.
+4. Click **Load unpacked** and select the `untracked` folder.
 
-That's it — no build step, no dependencies. To pick up code changes,
-click the refresh icon on the extension's card in `vivaldi://extensions`.
+That's it — no build step, no dependencies. To update, replace the files
+in the same folder (or `git pull`), then click the refresh icon on the
+extension's card in `vivaldi://extensions`.
 
 ## iPhone and iPad (Scriptable)
 
@@ -174,6 +177,14 @@ pre-commit install
 
 After that it runs automatically on `git commit`. Run it manually against
 everything with `pre-commit run --all-files`.
+
+## Releasing
+
+Change `version` in `manifest.json` (`major.minor.patch`) in a pull
+request. When it is merged to `main`, `.github/workflows/release.yml` tags
+the commit `v<version>` and publishes a GitHub release with generated
+notes and a zip of the extension. Merges that leave the version alone
+release nothing.
 
 ## Security
 

@@ -164,6 +164,16 @@ Actions. Update them with `pre-commit autoupdate --freeze`, which keeps
 the SHA form; a plain `pre-commit autoupdate` would rewrite them back to
 movable tags.
 
+## Releases
+
+`version` in `manifest.json` is the only source of the release version.
+Changing it on `main` makes `.github/workflows/release.yml` publish
+`v<version>`, so don't change it unless a release is intended, and never
+create tags or releases by hand. The release zip contains
+`manifest.json`, `LICENSE`, `icons/` and the top-level `.js`, `.mjs` and
+`.html` files. If the extension starts loading files from anywhere else,
+add them to the `git archive` command in the workflow.
+
 ## Definition of done
 
 A change is complete when:
